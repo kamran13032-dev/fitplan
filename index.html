@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FitPlan — Weekly Workout & Meal Planner</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Header -->
+    <header class="site-header">
+      <div class="header-inner">
+        <div class="brand">
+          <span class="brand-icon">⚡</span>
+          <span class="brand-name">FitPlan</span>
+        </div>
+        <div class="header-meta">
+          <span id="week-badge" class="week-badge">Week 1</span>
+          <button id="btn-generate" class="btn btn-accent" onclick="generatePlan()">
+            ↻ New Week
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Nav Tabs -->
+    <nav class="tabs">
+      <button class="tab active" data-tab="dashboard">Dashboard</button>
+      <button class="tab" data-tab="workouts">Workouts</button>
+      <button class="tab" data-tab="meals">Meals</button>
+      <button class="tab" data-tab="grocery">Grocery List</button>
+      <button class="tab" data-tab="preferences">Preferences</button>
+    </nav>
+
+    <!-- Main Content -->
+    <main id="main-content">
+      <!-- Dashboard -->
+      <section id="tab-dashboard" class="tab-content active">
+        <div id="coach-note" class="coach-note"></div>
+        <div class="grid-2">
+          <div class="card">
+            <h2 class="card-title">Today's Workout</h2>
+            <div id="today-workout"></div>
+          </div>
+          <div class="card">
+            <h2 class="card-title">Today's Meals</h2>
+            <div id="today-meals"></div>
+          </div>
+        </div>
+        <div class="grid-3">
+          <div class="card stat-card">
+            <div class="stat-label">Weekly Calorie Target</div>
+            <div class="stat-value" id="stat-calories">3,200</div>
+            <div class="stat-unit">kcal / day</div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-label">Protein Target</div>
+            <div class="stat-value" id="stat-protein">200</div>
+            <div class="stat-unit">g / day</div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-label">Workout Days</div>
+            <div class="stat-value">5</div>
+            <div class="stat-unit">days this week</div>
+          </div>
+        </div>
+        <div class="card">
+          <h2 class="card-title">This Week at a Glance</h2>
+          <div id="week-overview" class="week-overview"></div>
+        </div>
+      </section>
+
+      <!-- Workouts -->
+      <section id="tab-workouts" class="tab-content">
+        <div class="day-selector" id="workout-day-selector"></div>
+        <div id="workout-content"></div>
+      </section>
+
+      <!-- Meals -->
+      <section id="tab-meals" class="tab-content">
+        <div class="day-selector" id="meal-day-selector"></div>
+        <div id="meal-content"></div>
+      </section>
+
+      <!-- Grocery List -->
+      <section id="tab-grocery" class="tab-content">
+        <div class="grocery-header">
+          <h2 class="section-title">Weekly Grocery List</h2>
+          <button class="btn btn-ghost" onclick="copyGroceryList()">📋 Copy List</button>
+        </div>
+        <div id="grocery-content" class="grocery-grid"></div>
+      </section>
+
+      <!-- Preferences -->
+      <section id="tab-preferences" class="tab-content">
+        <div class="card">
+          <h2 class="card-title">Your Profile & Preferences</h2>
+          <p class="card-subtitle">Update these anytime. They'll be used when generating your next plan on Sunday nights.</p>
+          <form id="prefs-form" onsubmit="savePreferences(event)">
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Age</label>
+                <input type="number" id="pref-age" name="age" min="16" max="80" />
+              </div>
+              <div class="form-group">
+                <label>Daily Calorie Target</label>
+                <input type="number" id="pref-calories" name="calorieTarget" min="2000" max="6000" step="50" />
+              </div>
+              <div class="form-group">
+                <label>Daily Protein Target (g)</label>
+                <input type="number" id="pref-protein" name="proteinTarget" min="100" max="400" />
+              </div>
+              <div class="form-group">
+                <label>Goal</label>
+                <select id="pref-goal" name="goal">
+                  <option value="Build muscle (caloric surplus + progressive overload)">Build Muscle</option>
+                  <option value="Maintain muscle, lose fat (body recomposition)">Body Recomp</option>
+                  <option value="Maximize strength (powerlifting focus)">Strength Focus</option>
+                  <option value="Build muscle and improve endurance">Muscle + Endurance</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Available Equipment</label>
+                <select id="pref-equipment" name="equipment">
+                  <option value="Full gym (barbells, dumbbells, cables, machines)">Full Gym</option>
+                  <option value="Home gym (dumbbells, pull-up bar, resistance bands)">Home Gym</option>
+                  <option value="Dumbbells only">Dumbbells Only</option>
+                  <option value="Bodyweight only (no equipment)">Bodyweight Only</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Dietary Restrictions (comma-separated)</label>
+                <input type="text" id="pref-restrictions" name="dietaryRestrictions" placeholder="e.g. no pork, vegetarian" />
+              </div>
+              <div class="form-group">
+                <label>Allergies (comma-separated)</label>
+                <input type="text" id="pref-allergies" name="allergies" placeholder="e.g. peanuts, shellfish" />
+              </div>
+              <div class="form-group full-width">
+                <label>Anthropic API Key <span style="color:var(--muted);font-weight:400">(for AI-generated plans — get yours at console.anthropic.com)</span></label>
+                <input type="password" id="pref-apikey" name="apiKey" placeholder="sk-ant-..." autocomplete="off" />
+              </div>
+              <div class="form-group full-width">
+                <label>Additional Notes for Coach</label>
+                <textarea id="pref-notes" name="notes" rows="3" placeholder="e.g. I hate running. I have a bad left knee. I want more variety in breakfast."></textarea>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-accent">Save Preferences</button>
+              <span id="prefs-saved" class="save-confirm hidden">✓ Saved</span>
+            </div>
+          </form>
+        </div>
+        <div class="card">
+          <h2 class="card-title">Auto-Generation Schedule</h2>
+          <div class="schedule-info">
+            <div class="schedule-item">
+              <span class="schedule-icon">📅</span>
+              <div>
+                <strong>Every Sunday at 8:00 PM</strong>
+                <p>A new personalized plan is automatically generated based on your logged progress. Make sure the server is running Sunday evening.</p>
+              </div>
+            </div>
+            <div class="schedule-item">
+              <span class="schedule-icon">🤖</span>
+              <div>
+                <strong>AI-Powered Progressive Overload</strong>
+                <p>Claude analyzes your logged weights and reps from the week and intelligently adjusts next week's targets for continuous growth.</p>
+              </div>
+            </div>
+            <div class="schedule-item">
+              <span class="schedule-icon">↻</span>
+              <div>
+                <strong>Manual Generation</strong>
+                <p>Use the "↻ New Week" button in the header anytime to generate a new plan immediately.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- Generate Modal -->
+  <div id="modal-generating" class="modal hidden">
+    <div class="modal-box">
+      <div class="modal-spinner">⚡</div>
+      <h3>Generating Your Plan</h3>
+      <p>Claude is building a personalized plan based on your progress...</p>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
